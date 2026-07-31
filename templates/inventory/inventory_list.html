@@ -1,0 +1,74 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Spare Parts Inventory | Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><span>📦</span> Spare Parts Inventory</h1>
+    <p>Monitor stock quantities, reorder thresholds, unit prices, and suppliers</p>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    <a href="{{ url_for('inventory.low_stock') }}" class="btn btn-warning">
+      <span>⚠️</span> Low Stock Alerts
+    </a>
+    <a href="{{ url_for('inventory.add_part') }}" class="btn btn-primary">
+      <span>➕</span> Add New Part
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <input type="text" id="partSearch" class="form-control" placeholder="🔍 Search parts by name, SKU/Part Number, or supplier..." style="max-width: 400px;">
+    <span style="font-size: 0.85rem; color: var(--text-secondary);">Total SKUs: <strong>{{ items|length }}</strong></span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table" id="inventoryTable">
+      <thead>
+        <tr>
+          <th>Part Name</th>
+          <th>Part / SKU #</th>
+          <th>Category</th>
+          <th>Stock Quantity</th>
+          <th>Min Level</th>
+          <th>Unit Price</th>
+          <th>Supplier</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr {% if item.is_low_stock %}style="background: rgba(239, 68, 68, 0.08);"{% endif %}>
+            <td>
+              <strong>{{ item.part_name }}</strong>
+            </td>
+            <td><code>{{ item.part_number }}</code></td>
+            <td><span class="badge badge-secondary">{{ item.category }}</span></td>
+            <td>
+              {% if item.is_low_stock %}
+                <span class="badge badge-danger">⚠️ {{ item.quantity }} Left (Low)</span>
+              {% else %}
+                <span class="badge badge-success">{{ item.quantity }} Units</span>
+              {% endif %}
+            </td>
+            <td>{{ item.min_stock_level }}</td>
+            <td><strong>₹{{ "%.2f"|format(item.unit_price) }}</strong></td>
+            <td>{{ item.supplier or 'N/A' }}</td>
+            <td>
+              <a href="{{ url_for('inventory.stock_update', part_id=item.id) }}" class="btn btn-secondary btn-sm">+ Restock</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+              No spare parts in inventory.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

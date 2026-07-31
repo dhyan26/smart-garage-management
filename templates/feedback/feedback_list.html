@@ -1,0 +1,109 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Customer Feedback — Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>⭐ Customer Feedback</h1>
+    <p>{{ feedbacks|length }} total review(s) from customers</p>
+  </div>
+</div>
+
+<!-- Average Rating Card -->
+{% set avg_rating = (feedbacks | sum(attribute='rating') / feedbacks|length) if feedbacks else 0 %}
+<div class="grid grid-cols-3" style="margin-bottom:1.5rem;">
+  <div class="card" style="border-left:4px solid var(--amber-orange); padding:1.25rem;">
+    <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Average Rating</p>
+    <div style="display:flex; align-items:center; gap:0.75rem; margin-top:0.4rem;">
+      <p style="font-size:2.4rem; font-weight:800; color:var(--amber-orange);">{{ "%.1f"|format(avg_rating) }}</p>
+      <div>
+        <div style="font-size:1.4rem; line-height:1;">
+          {% for i in range(1, 6) %}
+            {% if i <= avg_rating|int %}⭐{% else %}☆{% endif %}
+          {% endfor %}
+        </div>
+        <p style="font-size:0.8rem; color:var(--text-muted);">out of 5.0</p>
+      </div>
+    </div>
+  </div>
+  {% set five_stars = feedbacks | selectattr('rating', 'equalto', 5) | list | length %}
+  {% set four_stars = feedbacks | selectattr('rating', 'equalto', 4) | list | length %}
+  {% set three_below = feedbacks | selectattr('rating', 'le', 3) | list | length %}
+  <div class="card" style="border-left:4px solid var(--emerald-green); padding:1.25rem;">
+    <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">5-Star Reviews</p>
+    <p style="font-size:2rem; font-weight:800; color:var(--emerald-green);">{{ five_stars }}</p>
+    <p style="font-size:0.82rem; color:var(--text-muted);">
+      {{ "%.0f"|format(five_stars / feedbacks|length * 100 if feedbacks else 0) }}% of all reviews
+    </p>
+  </div>
+  <div class="card" style="border-left:4px solid var(--accent-primary); padding:1.25rem;">
+    <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Total Reviews</p>
+    <p style="font-size:2rem; font-weight:800; color:var(--accent-primary);">{{ feedbacks|length }}</p>
+    <p style="font-size:0.82rem; color:var(--text-muted);">
+      4★+ : {{ "%.0f"|format((five_stars + four_stars) / feedbacks|length * 100 if feedbacks else 0) }}% satisfaction
+    </p>
+  </div>
+</div>
+
+<!-- Star Distribution Bar -->
+{% if feedbacks %}
+<div class="card" style="margin-bottom:1.5rem;">
+  <div class="card-title">📊 Rating Distribution</div>
+  {% for stars in [5, 4, 3, 2, 1] %}
+  {% set count = feedbacks | selectattr('rating', 'equalto', stars) | list | length %}
+  {% set pct = (count / feedbacks|length * 100) | int %}
+  <div style="display:flex; align-items:center; gap:1rem; margin-bottom:0.6rem;">
+    <span style="font-size:0.9rem; color:var(--amber-orange); white-space:nowrap; width:50px;">{{ stars }}★</span>
+    <div style="flex:1; background:rgba(255,255,255,0.08); border-radius:50px; height:10px; overflow:hidden;">
+      <div style="width:{{ pct }}%; height:100%; background:var(--amber-gradient); border-radius:50px; transition:width 1s ease;"></div>
+    </div>
+    <span style="font-size:0.88rem; color:var(--text-muted); width:60px; text-align:right;">{{ count }} ({{ pct }}%)</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Feedback Cards -->
+{% if not feedbacks %}
+  <div class="card" style="text-align:center; padding:3rem;">
+    <div style="font-size:3rem; margin-bottom:1rem;">💬</div>
+    <h3>No Feedback Yet</h3>
+    <p style="color:var(--text-secondary);">Customer reviews will appear here after service completion.</p>
+  </div>
+{% else %}
+  <div class="grid grid-cols-2">
+    {% for fb in feedbacks %}
+    <div class="card" style="border-top:3px solid
+      {{ 'var(--emerald-green)' if fb.rating >= 4 else ('var(--amber-orange)' if fb.rating == 3 else 'var(--rose-red)') }};
+      transition:var(--transition-fast);">
+      <!-- Customer & Stars -->
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+        <div>
+          {% if fb.service and fb.service.vehicle and fb.service.vehicle.customer %}
+          <strong style="font-size:1rem;">{{ fb.service.vehicle.customer.name }}</strong>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.15rem;">
+            {{ fb.service.service_type }} — {{ fb.service.vehicle.make }} {{ fb.service.vehicle.model }}
+          </p>
+          {% endif %}
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:1.2rem; color:var(--amber-orange);">
+            {% for i in range(1, 6) %}{{ '⭐' if i <= fb.rating else '☆' }}{% endfor %}
+          </div>
+          <p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.2rem;">{{ fb.created_at | date }}</p>
+        </div>
+      </div>
+
+      <!-- Comment -->
+      {% if fb.comments %}
+      <p style="color:var(--text-secondary); font-size:0.9rem; line-height:1.6; font-style:italic; border-left:3px solid var(--border-color); padding-left:0.75rem;">
+        "{{ fb.comments }}"
+      </p>
+      {% else %}
+      <p style="color:var(--text-muted); font-size:0.85rem; font-style:italic;">No written comment.</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

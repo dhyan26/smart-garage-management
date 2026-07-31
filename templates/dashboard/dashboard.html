@@ -1,0 +1,213 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Dashboard | Smart Garage Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><span>📊</span> Executive Dashboard</h1>
+    <p>Real-time garage performance, active repair tickets, and inventory status</p>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    <a href="{{ url_for('services.create_service_route') }}" class="btn btn-primary">
+      <span>➕</span> New Job Card
+    </a>
+    <a href="{{ url_for('customers.add_customer') }}" class="btn btn-secondary">
+      <span>👤</span> Add Customer
+    </a>
+  </div>
+</div>
+
+<!-- Notifications Banner if any -->
+{% if notifications %}
+  <div class="card" style="border-left: 4px solid var(--amber-orange); background: rgba(245, 158, 11, 0.08); padding: 1rem 1.5rem; margin-bottom: 1.5rem;">
+    <h4 style="color: var(--amber-orange); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+      <span>⚠️</span> System Alerts & Notifications ({{ notifications|length }})
+    </h4>
+    <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+      {% for notif in notifications %}
+        <div style="font-size: 0.9rem; display: flex; justify-content: space-between; align-items: center;">
+          <span>• <strong>{{ notif.title }}:</strong> {{ notif.message }}</span>
+          <a href="{{ notif.link }}" class="btn btn-secondary btn-sm">View</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<!-- KPI Cards Grid -->
+<div class="grid grid-cols-4" style="margin-bottom: 2rem;">
+  <div class="kpi-card kpi-success">
+    <div class="kpi-icon">💰</div>
+    <div class="kpi-info">
+      <h3>{{ summary.paid_revenue | currency }}</h3>
+      <p>Collected Revenue</p>
+    </div>
+  </div>
+
+  <div class="kpi-card kpi-warning">
+    <div class="kpi-icon">⏳</div>
+    <div class="kpi-info">
+      <h3>{{ summary.pending_revenue | currency }}</h3>
+      <p>Pending Invoices</p>
+    </div>
+  </div>
+
+  <div class="kpi-card kpi-primary">
+    <div class="kpi-icon">🛠️</div>
+    <div class="kpi-info">
+      <h3>{{ summary.active_services }}</h3>
+      <p>Active Job Cards</p>
+    </div>
+  </div>
+
+  <div class="kpi-card kpi-danger">
+    <div class="kpi-icon">📦</div>
+    <div class="kpi-info">
+      <h3>{{ summary.low_stock_count }}</h3>
+      <p>Low Stock Parts</p>
+    </div>
+  </div>
+</div>
+
+<!-- Dashboard Charts & Recent Services Section -->
+<div class="dashboard-charts-grid">
+  <!-- Revenue Line Chart -->
+  <div class="card">
+    <div class="card-title">
+      <span>📈</span> Revenue Growth Trend (2026)
+    </div>
+    <div class="chart-container">
+      <canvas id="revenueChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Service Category Distribution Chart -->
+  <div class="card">
+    <div class="card-title">
+      <span>🏎️</span> Popular Repairs Breakdown
+    </div>
+    <div class="chart-container">
+      <canvas id="serviceDistributionChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Job Cards Table -->
+<div class="card" style="margin-top: 1.5rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <h3 class="card-title" style="margin-bottom: 0;">
+      <span>🚗</span> Recent Repair Job Cards
+    </h3>
+    <a href="{{ url_for('services.service_list') }}" class="btn btn-secondary btn-sm">View All Job Cards &rarr;</a>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Job #</th>
+          <th>Vehicle</th>
+          <th>Customer</th>
+          <th>Service Type</th>
+          <th>Mechanic</th>
+          <th>Status</th>
+          <th>Est. Cost</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for service in recent_services %}
+          <tr>
+            <td><strong>#JOB-{{ '%04d' % service.id }}</strong></td>
+            <td>
+              <strong>{{ service.vehicle.make }} {{ service.vehicle.model }}</strong><br/>
+              <span style="font-size: 0.8rem; color: var(--text-secondary);">{{ service.vehicle.license_plate }}</span>
+            </td>
+            <td>{{ service.vehicle.customer.name }}</td>
+            <td>{{ service.service_type }}</td>
+            <td>{{ service.mechanic.name if service.mechanic else 'Unassigned' }}</td>
+            <td>
+              <span class="badge {{ service.status | badge_class }}">{{ service.status }}</span>
+            </td>
+            <td>{{ service.estimated_cost | currency }}</td>
+            <td>
+              <a href="{{ url_for('services.update_service', service_id=service.id) }}" class="btn btn-secondary btn-sm">Manage</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+              No recent repair jobs found. Click "New Job Card" to create one.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const revCtx = document.getElementById('revenueChart');
+  if (revCtx) {
+    new Chart(revCtx, {
+      type: 'line',
+      data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        datasets: [{
+          label: 'Monthly Revenue (₹)',
+          data: [28000, 35000, 48000, 52000, 65000, 74000, {{ summary.paid_revenue | default(0.0) | float }}, 0, 0, 0, 0, 0],
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59, 130, 246, 0.12)',
+          borderWidth: 3,
+          tension: 0.4,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+          y: { ticks: { color: '#94a3b8', callback: function(val) { return '₹' + val; } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+        }
+      }
+    });
+  }
+
+  const distCtx = document.getElementById('serviceDistributionChart');
+  if (distCtx) {
+    new Chart(distCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Oil Change', 'Brake Service', 'Engine Tuning', 'Electrical', 'Tire Service'],
+        datasets: [{
+          data: [35, 25, 20, 12, 8],
+          backgroundColor: [
+            'rgba(59, 130, 246, 0.8)',
+            'rgba(16, 185, 129, 0.8)',
+            'rgba(245, 158, 11, 0.8)',
+            'rgba(139, 92, 246, 0.8)',
+            'rgba(239, 68, 68, 0.8)'
+          ],
+          borderWidth: 2,
+          hoverOffset: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: {
+          legend: { labels: { color: '#94a3b8', font: { family: 'Inter', size: 12 } } }
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

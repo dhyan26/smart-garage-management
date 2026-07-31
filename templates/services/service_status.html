@@ -1,0 +1,58 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Ticket Status #JOB-{{ '%04d' % service.id }} | Smart Garage{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 2rem auto;">
+  <div class="card" style="padding: 2.5rem; text-align: center;">
+    <div style="width: 60px; height: 60px; border-radius: 16px; background: var(--accent-gradient); display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem; margin: 0 auto 1rem auto; box-shadow: 0 0 25px rgba(59, 130, 246, 0.4);">
+      🚘
+    </div>
+    <h2 style="font-size: 1.8rem; margin-bottom: 0.25rem;">Job Ticket #JOB-{{ '%04d' % service.id }}</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Live Real-Time Service Status Tracking</p>
+
+    <div style="padding: 1rem; background: rgba(15, 23, 42, 0.6); border-radius: var(--radius-md); margin-bottom: 2rem; border: 1px solid var(--border-color);">
+      <span class="badge {{ service.status | badge_class }}" style="font-size: 1.1rem; padding: 0.5rem 1.25rem;">
+        Status: {{ service.status }}
+      </span>
+    </div>
+
+    <div style="text-align: left; font-size: 0.95rem; display: flex; flex-direction: column; gap: 0.75rem;">
+      <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        <span style="color: var(--text-secondary);">Vehicle:</span>
+        <strong>{{ service.vehicle.year }} {{ service.vehicle.make }} {{ service.vehicle.model }} ({{ service.vehicle.license_plate }})</strong>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        <span style="color: var(--text-secondary);">Service Type:</span>
+        <strong>{{ service.service_type }}</strong>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        <span style="color: var(--text-secondary);">Assigned Mechanic:</span>
+        <strong>{{ service.mechanic.name if service.mechanic else 'General Staff' }}</strong>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        <span style="color: var(--text-secondary);">Opened On:</span>
+        <strong>{{ service.start_date | datetime }}</strong>
+      </div>
+
+      {% if service.completion_date %}
+        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          <span style="color: var(--text-secondary);">Completed On:</span>
+          <strong>{{ service.completion_date | datetime }}</strong>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if service.status == 'Ready' or service.status == 'Completed' %}
+      <div style="margin-top: 2rem;">
+        <a href="{{ url_for('feedback.feedback_form', service_id=service.id) }}" class="btn btn-success" style="width: 100%;">
+          ⭐ Leave Customer Feedback & Rating
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

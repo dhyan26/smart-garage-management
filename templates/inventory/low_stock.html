@@ -1,0 +1,96 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Low Stock Alerts — Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>⚠️ Low Stock Alerts</h1>
+    <p>{{ items|length }} item(s) require immediate restocking</p>
+  </div>
+  <div style="display:flex; gap:0.75rem;">
+    <a href="{{ url_for('inventory.add_part') }}" class="btn btn-primary">+ Add New Part</a>
+    <a href="{{ url_for('inventory.inventory_list') }}" class="btn btn-secondary">← All Inventory</a>
+  </div>
+</div>
+
+{% if not items %}
+  <div class="card" style="text-align:center; padding:3rem; border: 1px solid rgba(16,185,129,0.3);">
+    <div style="font-size:3rem; margin-bottom:1rem;">🎉</div>
+    <h3 style="color:var(--emerald-green); margin-bottom:0.5rem;">All Stock Levels Are Healthy!</h3>
+    <p style="color:var(--text-secondary);">No parts are currently below their minimum stock threshold.</p>
+  </div>
+{% else %}
+  <!-- Summary Banner -->
+  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-bottom:1.5rem;">
+    <div class="card" style="border-left:4px solid var(--rose-red); padding:1.25rem;">
+      <p style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Critical Items</p>
+      <p style="font-size:2rem; font-weight:800; color:var(--rose-red);">
+        {{ items | selectattr('quantity', 'equalto', 0) | list | length }}
+      </p>
+      <p style="font-size:0.82rem; color:var(--text-muted);">Out of stock</p>
+    </div>
+    <div class="card" style="border-left:4px solid var(--amber-orange); padding:1.25rem;">
+      <p style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Low Stock</p>
+      <p style="font-size:2rem; font-weight:800; color:var(--amber-orange);">{{ items|length }}</p>
+      <p style="font-size:0.82rem; color:var(--text-muted);">Below minimum level</p>
+    </div>
+    <div class="card" style="border-left:4px solid var(--accent-primary); padding:1.25rem;">
+      <p style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Est. Restock Value</p>
+      <p style="font-size:2rem; font-weight:800; color:var(--accent-primary);">
+        ₹{{ "%.2f"|format(items | sum(attribute='unit_price') | float) }}
+      </p>
+      <p style="font-size:0.82rem; color:var(--text-muted);">Unit prices total</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Part Name</th>
+            <th>Part No.</th>
+            <th>Category</th>
+            <th>Current Qty</th>
+            <th>Min Level</th>
+            <th>Shortage</th>
+            <th>Unit Price</th>
+            <th>Supplier</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td>
+              <strong>{{ item.part_name }}</strong>
+            </td>
+            <td><code style="color:var(--text-secondary); font-size:0.82rem;">{{ item.part_number }}</code></td>
+            <td>{{ item.category }}</td>
+            <td>
+              {% if item.quantity == 0 %}
+                <span class="badge badge-danger">OUT OF STOCK</span>
+              {% else %}
+                <span style="color:var(--rose-red); font-weight:700;">{{ item.quantity }}</span>
+              {% endif %}
+            </td>
+            <td style="color:var(--amber-orange); font-weight:600;">{{ item.min_stock_level }}</td>
+            <td>
+              <span class="badge badge-warning">
+                −{{ item.min_stock_level - item.quantity }} needed
+              </span>
+            </td>
+            <td>₹{{ "%.2f"|format(item.unit_price | float) }}</td>
+            <td style="color:var(--text-secondary);">{{ item.supplier or '—' }}</td>
+            <td>
+              <a href="{{ url_for('inventory.stock_update', part_id=item.id) }}"
+                class="btn btn-warning btn-sm">📦 Restock</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

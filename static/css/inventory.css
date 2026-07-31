@@ -1,0 +1,30 @@
+/* Inventory Module Styling */
+
+.stock-meter-container {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 0.5rem;
+}
+
+.stock-meter-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.4s ease;
+}
+
+.stock-ok { background: var(--emerald-green); }
+.stock-warning { background: var(--amber-orange); }
+.stock-critical { background: var(--rose-red); }
+
+.inventory-stat-pill {
+  padding: 0.75rem 1.25rem;
+  background: rgba(30, 41, 59, 0.6);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}

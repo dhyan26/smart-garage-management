@@ -1,0 +1,60 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Mechanics Roster | Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><span>👨‍🔧</span> Mechanics & Technicians Roster</h1>
+    <p>Manage staff availability, skill specializations, and hourly billing rates</p>
+  </div>
+  <a href="{{ url_for('mechanics.add_mechanic') }}" class="btn btn-primary">
+    <span>➕</span> Add Mechanic
+  </a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Mechanic Name</th>
+          <th>Phone</th>
+          <th>Specialization</th>
+          <th>Status</th>
+          <th>Hourly Rate</th>
+          <th>Assigned Job Cards</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in mechanics %}
+          <tr>
+            <td>
+              <a href="{{ url_for('mechanics.mechanic_details', mechanic_id=m.id) }}" style="font-weight: 700; color: var(--text-primary);">
+                {{ m.name }}
+              </a>
+            </td>
+            <td>{{ m.phone }}</td>
+            <td>{{ m.specialization }}</td>
+            <td>
+              <span class="badge {{ m.status | badge_class }}">{{ m.status }}</span>
+            </td>
+            <td><strong>₹{{ "%.2f"|format(m.hourly_rate) }}/hr</strong></td>
+            <td><span class="badge badge-info">{{ m.services|length }} Total Jobs</span></td>
+            <td>
+              <a href="{{ url_for('mechanics.mechanic_details', mechanic_id=m.id) }}" class="btn btn-secondary btn-sm">Profile</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+              No mechanics added to roster yet.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

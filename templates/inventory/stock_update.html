@@ -1,0 +1,87 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Update Stock — {{ item.part_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>📦 Update Stock</h1>
+    <p>Restock inventory part: <strong>{{ item.part_name }}</strong></p>
+  </div>
+  <a href="{{ url_for('inventory.inventory_list') }}" class="btn btn-secondary">← Back to Inventory</a>
+</div>
+
+<div style="max-width: 700px;">
+  <!-- Current Part Info Card -->
+  <div class="card" style="margin-bottom: 1.5rem; border-left: 4px solid var(--accent-primary);">
+    <div class="card-title">🔩 Part Details</div>
+    <div class="grid grid-cols-2" style="gap: 1rem;">
+      <div>
+        <p style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Part Name</p>
+        <p style="font-size:1rem; font-weight:600; color:var(--text-primary);">{{ item.part_name }}</p>
+      </div>
+      <div>
+        <p style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Part Number</p>
+        <p style="font-size:1rem; font-weight:600; color:var(--text-primary);">{{ item.part_number }}</p>
+      </div>
+      <div>
+        <p style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Category</p>
+        <p style="font-size:1rem;">{{ item.category }}</p>
+      </div>
+      <div>
+        <p style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Supplier</p>
+        <p style="font-size:1rem;">{{ item.supplier or '—' }}</p>
+      </div>
+      <div>
+        <p style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Current Stock</p>
+        <p style="font-size:1.4rem; font-weight:800;
+          color: {% if item.is_low_stock %}var(--rose-red){% else %}var(--emerald-green){% endif %};">
+          {{ item.quantity }} units
+          {% if item.is_low_stock %}<span class="badge badge-danger" style="margin-left:0.5rem; font-size:0.65rem;">LOW STOCK</span>{% endif %}
+        </p>
+      </div>
+      <div>
+        <p style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Min. Stock Level</p>
+        <p style="font-size:1.4rem; font-weight:800; color:var(--amber-orange);">{{ item.min_stock_level }} units</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restock Form -->
+  <div class="card">
+    <div class="card-title">➕ Add Stock Quantity</div>
+    <form method="POST">
+      <div class="form-group">
+        <label for="added_quantity">Quantity to Add</label>
+        <input type="number" id="added_quantity" name="added_quantity" class="form-control"
+          min="1" max="9999" placeholder="e.g. 20" required autofocus>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.4rem;">
+          New total will be: <strong id="new-total">{{ item.quantity }}</strong> units
+        </p>
+      </div>
+
+      <div style="display:flex; gap:1rem; margin-top:1.5rem;">
+        <button type="submit" class="btn btn-success" style="flex:1;">
+          ✅ Confirm Restock
+        </button>
+        <a href="{{ url_for('inventory.inventory_list') }}" class="btn btn-secondary" style="flex:1; text-align:center;">
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const currentQty = {{ item.quantity }};
+  const addedInput = document.getElementById('added_quantity');
+  const newTotalEl = document.getElementById('new-total');
+
+  addedInput.addEventListener('input', function() {
+    const added = parseInt(this.value, 10) || 0;
+    newTotalEl.textContent = (currentQty + added) + ' units';
+    newTotalEl.style.color = 'var(--emerald-green)';
+  });
+</script>
+{% endblock %}

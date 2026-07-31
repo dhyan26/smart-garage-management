@@ -1,0 +1,157 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Generate Invoice — Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>🧾 Generate Invoice</h1>
+    <p>Create a new invoice for a completed or ready service job</p>
+  </div>
+  <a href="{{ url_for('invoices.invoice_list') }}" class="btn btn-secondary">← All Invoices</a>
+</div>
+
+{% if not services %}
+  <div class="card" style="text-align:center; padding:3rem; border: 1px solid rgba(245,158,11,0.3);">
+    <div style="font-size:3rem; margin-bottom:1rem;">⚙️</div>
+    <h3 style="color:var(--amber-orange);">No Eligible Services</h3>
+    <p style="color:var(--text-secondary); margin-bottom:1.5rem;">Only <strong>Ready</strong> or <strong>Completed</strong> service jobs can be invoiced.</p>
+    <a href="{{ url_for('services.service_list') }}" class="btn btn-primary">View Service Jobs</a>
+  </div>
+{% else %}
+<div style="max-width: 800px;">
+  <div class="card">
+    <form method="POST" id="invoiceForm">
+      <!-- Service Selection -->
+      <div class="form-group">
+        <label for="service_id">Select Service Job *</label>
+        <select id="service_id" name="service_id" class="form-control" required onchange="loadServiceDetails(this)">
+          <option value="">— Choose a service job —</option>
+          {% for s in services %}
+          <option value="{{ s.id }}"
+            data-vehicle="{{ s.vehicle.make }} {{ s.vehicle.model }} ({{ s.vehicle.license_plate }})"
+            data-customer="{{ s.vehicle.customer.name }}"
+            data-type="{{ s.service_type }}"
+            data-parts="{{ s.calculate_total_parts_cost() }}"
+            data-labor="{{ s.calculate_total_labor_cost() }}"
+            data-total="{{ s.calculate_total_actual_cost() }}"
+            data-status="{{ s.status }}">
+            #{{ s.id }} — {{ s.service_type }} | {{ s.vehicle.make }} {{ s.vehicle.model }} | {{ s.vehicle.customer.name }} | <span class="badge badge-{{ s.status|badge_class }}">{{ s.status }}</span>
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Dynamic Preview Panel -->
+      <div id="servicePreview" style="display:none; background:rgba(15,23,42,0.5); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1.25rem; margin-bottom:1.5rem;">
+        <div class="grid grid-cols-2" style="gap:1rem; margin-bottom:1rem;">
+          <div>
+            <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Customer</p>
+            <p id="prev-customer" style="font-weight:600;"></p>
+          </div>
+          <div>
+            <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Vehicle</p>
+            <p id="prev-vehicle" style="font-weight:600;"></p>
+          </div>
+          <div>
+            <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Service Type</p>
+            <p id="prev-type"></p>
+          </div>
+          <div>
+            <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Base Cost (Parts + Labor)</p>
+            <p id="prev-base" style="color:var(--accent-primary); font-weight:700; font-size:1.1rem;"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Billing Details -->
+      <div class="grid grid-cols-3" style="gap:1rem;">
+        <div class="form-group">
+          <label for="tax_rate">Tax Rate (%)</label>
+          <input type="number" id="tax_rate" name="tax_rate" class="form-control"
+            step="0.5" min="0" max="30" value="18.0" oninput="recalcTotal()">
+        </div>
+        <div class="form-group">
+          <label for="discount_amount">Discount (₹)</label>
+          <input type="number" id="discount_amount" name="discount_amount" class="form-control"
+            step="0.01" min="0" value="0.00" oninput="recalcTotal()">
+        </div>
+        <div class="form-group">
+          <label for="payment_method">Payment Method</label>
+          <select id="payment_method" name="payment_method" class="form-control">
+            <option value="UPI / QR">📱 UPI / QR Code</option>
+            <option value="Cash">💵 Cash</option>
+            <option value="Card">💳 Debit / Credit Card</option>
+            <option value="Bank Transfer">🏦 Net Banking</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Live Total Summary -->
+      <div id="totalSummary" style="display:none; background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:var(--radius-md); padding:1.25rem; margin:1rem 0;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.6rem;">
+          <span style="color:var(--text-secondary);">Subtotal</span>
+          <span id="sum-base" style="font-weight:600;">₹0.00</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.6rem;">
+          <span style="color:var(--text-secondary);">GST Tax</span>
+          <span id="sum-tax" style="color:var(--amber-orange);">+₹0.00</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.6rem;">
+          <span style="color:var(--text-secondary);">Discount</span>
+          <span id="sum-discount" style="color:var(--emerald-green);">−₹0.00</span>
+        </div>
+        <hr style="border-color:var(--border-color); margin:0.75rem 0;">
+        <div style="display:flex; justify-content:space-between;">
+          <span style="font-weight:700; font-size:1.1rem;">Total</span>
+          <span id="sum-total" style="font-weight:800; font-size:1.3rem; color:var(--accent-primary);">₹0.00</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%; margin-top:1rem; padding:0.9rem; font-size:1rem;">
+        🧾 Generate Invoice & PDF
+      </button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let baseAmount = 0;
+
+  function loadServiceDetails(sel) {
+    const opt = sel.options[sel.selectedIndex];
+    const preview = document.getElementById('servicePreview');
+    const totalSummary = document.getElementById('totalSummary');
+
+    if (!opt.value) {
+      preview.style.display = 'none';
+      totalSummary.style.display = 'none';
+      return;
+    }
+
+    document.getElementById('prev-customer').textContent = opt.dataset.customer;
+    document.getElementById('prev-vehicle').textContent = opt.dataset.vehicle;
+    document.getElementById('prev-type').textContent = opt.dataset.type;
+    baseAmount = parseFloat(opt.dataset.total) || 0;
+    document.getElementById('prev-base').textContent = '₹' + baseAmount.toFixed(2);
+
+    preview.style.display = 'block';
+    totalSummary.style.display = 'block';
+    recalcTotal();
+  }
+
+  function recalcTotal() {
+    const taxRate = parseFloat(document.getElementById('tax_rate').value) || 0;
+    const discount = parseFloat(document.getElementById('discount_amount').value) || 0;
+    const taxAmt = baseAmount * (taxRate / 100);
+    const total = Math.max(0, baseAmount + taxAmt - discount);
+
+    document.getElementById('sum-base').textContent = '₹' + baseAmount.toFixed(2);
+    document.getElementById('sum-tax').textContent = '+₹' + taxAmt.toFixed(2);
+    document.getElementById('sum-discount').textContent = '−₹' + discount.toFixed(2);
+    document.getElementById('sum-total').textContent = '₹' + total.toFixed(2);
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}{{ customer.name }} - Customer Details | Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><span>👤</span> Customer Overview</h1>
+    <p>Detailed view of client information and registered vehicles</p>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    <a href="{{ url_for('vehicles.add_vehicle') }}?customer_id={{ customer.id }}" class="btn btn-primary">
+      <span>🚘</span> Register New Vehicle
+    </a>
+    <a href="{{ url_for('customers.edit_customer', customer_id=customer.id) }}" class="btn btn-secondary">Edit Profile</a>
+  </div>
+</div>
+
+<div class="customer-profile-header">
+  <div class="avatar-circle">
+    {{ customer.name[0]|upper }}
+  </div>
+  <div class="customer-info-details">
+    <h2>{{ customer.name }}</h2>
+    <div class="customer-meta-list">
+      <div class="customer-meta-item">📞 {{ customer.phone }}</div>
+      <div class="customer-meta-item">✉️ {{ customer.email or 'No email recorded' }}</div>
+      <div class="customer-meta-item">📍 {{ customer.address or 'No address recorded' }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <h3 class="card-title" style="margin-bottom: 0;">
+      <span>🚗</span> Registered Vehicles ({{ customer.vehicles|length }})
+    </h3>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Make & Model</th>
+          <th>Year</th>
+          <th>License Plate</th>
+          <th>VIN</th>
+          <th>Mileage</th>
+          <th>Service History</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for vehicle in customer.vehicles %}
+          <tr>
+            <td><strong>{{ vehicle.make }} {{ vehicle.model }}</strong></td>
+            <td>{{ vehicle.year }}</td>
+            <td><span class="badge badge-info">{{ vehicle.license_plate }}</span></td>
+            <td><code>{{ vehicle.vin or 'N/A' }}</code></td>
+            <td>{{ vehicle.mileage }} mi</td>
+            <td>
+              <a href="{{ url_for('vehicles.service_history', vehicle_id=vehicle.id) }}" class="btn btn-secondary btn-sm">
+                View {{ vehicle.services|length }} Service Jobs
+              </a>
+            </td>
+            <td>
+              <a href="{{ url_for('vehicles.vehicle_details', vehicle_id=vehicle.id) }}" class="btn btn-secondary btn-sm">Vehicle Specs</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+              No vehicles registered for this customer yet.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

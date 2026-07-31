@@ -1,0 +1,73 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Service Job Cards | Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><span>🛠️</span> Service Job Cards</h1>
+    <p>Track active repair tickets, assigned mechanics, parts used, and job status</p>
+  </div>
+  <a href="{{ url_for('services.create_service_route') }}" class="btn btn-primary">
+    <span>➕</span> Open New Job Card
+  </a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Job Ticket #</th>
+          <th>Vehicle Info</th>
+          <th>Customer</th>
+          <th>Service Category</th>
+          <th>Assigned Mechanic</th>
+          <th>Status</th>
+          <th>Estimated Cost</th>
+          <th>Actual Cost</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in services %}
+          <tr>
+            <td>
+              <strong>#JOB-{{ '%04d' % s.id }}</strong>
+              {% if s.qr_code_path %}
+                <br/><a href="{{ url_for('services.service_status', service_id=s.id) }}" style="font-size: 0.75rem; color: var(--accent-primary);">[QR Ticket]</a>
+              {% endif %}
+            </td>
+            <td>
+              <strong>{{ s.vehicle.make }} {{ s.vehicle.model }}</strong><br/>
+              <span class="badge badge-info">{{ s.vehicle.license_plate }}</span>
+            </td>
+            <td>{{ s.vehicle.customer.name }}</td>
+            <td>{{ s.service_type }}</td>
+            <td>{{ s.mechanic.name if s.mechanic else 'Unassigned' }}</td>
+            <td>
+              <span class="badge {{ s.status | badge_class }}">{{ s.status }}</span>
+            </td>
+            <td>{{ s.estimated_cost | currency }}</td>
+            <td><strong>{{ s.calculate_total_actual_cost() | currency }}</strong></td>
+            <td>
+              <div style="display: flex; gap: 0.4rem;">
+                <a href="{{ url_for('services.update_service', service_id=s.id) }}" class="btn btn-secondary btn-sm">Manage Ticket</a>
+                {% if s.status in ['Ready', 'Completed'] %}
+                  <a href="{{ url_for('invoices.generate_invoice') }}?service_id={{ s.id }}" class="btn btn-success btn-sm">Invoice</a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+              No service job cards opened.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

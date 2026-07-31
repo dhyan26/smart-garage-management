@@ -1,0 +1,50 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}{{ vehicle.year }} {{ vehicle.make }} {{ vehicle.model }} | Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><span>🚘</span> Vehicle Profile</h1>
+    <p>{{ vehicle.year }} {{ vehicle.make }} {{ vehicle.model }} ({{ vehicle.license_plate }})</p>
+  </div>
+  <div style="display: flex; gap: 0.75rem; align-items: center;">
+    <a href="{{ url_for('services.create_service_route') }}?vehicle_id={{ vehicle.id }}" class="btn btn-primary">
+      <span>🛠️</span> Open Job Card
+    </a>
+    <a href="{{ url_for('vehicles.service_history', vehicle_id=vehicle.id) }}" class="btn btn-secondary">Service History</a>
+    <a href="{{ url_for('vehicles.edit_vehicle', vehicle_id=vehicle.id) }}" class="btn btn-secondary">✏️ Edit</a>
+    <form method="POST" action="{{ url_for('vehicles.delete_vehicle_route', vehicle_id=vehicle.id) }}" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this vehicle?');">
+      <button type="submit" class="btn btn-danger">🗑️ Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid grid-cols-2">
+  <div class="card">
+    <h3 class="card-title"><span>📋</span> Vehicle Specifications</h3>
+    <table class="table" style="margin-top: 1rem;">
+      <tr><th>Make:</th><td>{{ vehicle.make }}</td></tr>
+      <tr><th>Model:</th><td>{{ vehicle.model }}</td></tr>
+      <tr><th>Year:</th><td>{{ vehicle.year }}</td></tr>
+      <tr><th>License Plate:</th><td><span class="badge badge-info">{{ vehicle.license_plate }}</span></td></tr>
+      <tr><th>VIN:</th><td><code>{{ vehicle.vin or 'N/A' }}</code></td></tr>
+      <tr><th>Odometer:</th><td><strong>{{ vehicle.mileage }} miles</strong></td></tr>
+      <tr><th>Registered On:</th><td>{{ vehicle.created_at | datetime }}</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title"><span>👤</span> Owner Details</h3>
+    <div style="padding: 1rem 0;">
+      <h4 style="font-size: 1.3rem; margin-bottom: 0.5rem;">{{ vehicle.customer.name }}</h4>
+      <p style="color: var(--text-secondary); margin-bottom: 0.25rem;">📞 {{ vehicle.customer.phone }}</p>
+      <p style="color: var(--text-secondary); margin-bottom: 0.25rem;">✉️ {{ vehicle.customer.email or 'N/A' }}</p>
+      <p style="color: var(--text-secondary);">📍 {{ vehicle.customer.address or 'N/A' }}</p>
+      <a href="{{ url_for('customers.customer_details', customer_id=vehicle.customer.id) }}" class="btn btn-secondary btn-sm" style="margin-top: 1rem;">
+        View Owner Profile
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

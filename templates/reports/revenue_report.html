@@ -1,0 +1,168 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Revenue Report — Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>📈 Revenue Report</h1>
+    <p>Financial overview of all invoices and payments</p>
+  </div>
+  <a href="{{ url_for('invoices.invoice_list') }}" class="btn btn-secondary">🧾 View Invoices</a>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-3" style="margin-bottom:1.5rem;">
+  <div class="card" style="border-left:4px solid var(--emerald-green); padding:1.25rem;">
+    <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Total Collected</p>
+    <p style="font-size:2rem; font-weight:800; color:var(--emerald-green);">₹{{ "%.2f"|format(summary.Paid | default(0.0) | float) }}</p>
+    <p style="font-size:0.82rem; color:var(--text-muted);">Paid invoices</p>
+  </div>
+  <div class="card" style="border-left:4px solid var(--rose-red); padding:1.25rem;">
+    <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Outstanding</p>
+    <p style="font-size:2rem; font-weight:800; color:var(--rose-red);">₹{{ "%.2f"|format(summary.Unpaid | default(0.0) | float) }}</p>
+    <p style="font-size:0.82rem; color:var(--text-muted);">Unpaid invoices</p>
+  </div>
+  <div class="card" style="border-left:4px solid var(--amber-orange); padding:1.25rem;">
+    <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Partial</p>
+    <p style="font-size:2rem; font-weight:800; color:var(--amber-orange);">₹{{ "%.2f"|format(summary.Partial | default(0.0) | float) }}</p>
+    <p style="font-size:0.82rem; color:var(--text-muted);">Partial payments</p>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid grid-cols-2" style="margin-bottom:1.5rem;">
+  <div class="card">
+    <div class="card-title">💰 Payment Status Distribution</div>
+    <div style="position:relative; height:260px; display:flex; align-items:center; justify-content:center;">
+      <canvas id="paymentPieChart"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">📊 Revenue by Method</div>
+    <div style="position:relative; height:260px;">
+      <canvas id="methodBarChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Invoices Table -->
+<div class="card">
+  <div class="card-title">🧾 All Invoices</div>
+  {% if not invoices %}
+    <p style="color:var(--text-muted); text-align:center; padding:2rem;">No invoices found.</p>
+  {% else %}
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Customer</th>
+          <th>Service</th>
+          <th>Date</th>
+          <th>Subtotal</th>
+          <th>GST Tax</th>
+          <th>Discount</th>
+          <th>Final</th>
+          <th>Method</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr>
+          <td>
+            <a href="{{ url_for('invoices.invoice_view', invoice_id=inv.id) }}"
+               style="font-weight:700; color:var(--accent-primary);">
+              INV-{{ '%05d' % inv.id }}
+            </a>
+          </td>
+          <td>{{ inv.service.vehicle.customer.name if inv.service and inv.service.vehicle else '—' }}</td>
+          <td>{{ inv.service.service_type if inv.service else '—' }}</td>
+          <td style="color:var(--text-secondary);">{{ inv.invoice_date | date }}</td>
+          <td>₹{{ "%.2f"|format(inv.total_amount|float) }}</td>
+          <td style="color:var(--amber-orange);">+₹{{ "%.2f"|format(inv.tax_amount|float) }}</td>
+          <td style="color:var(--emerald-green);">-₹{{ "%.2f"|format(inv.discount_amount|float) }}</td>
+          <td style="font-weight:700;">₹{{ "%.2f"|format(inv.final_amount|float) }}</td>
+          <td style="color:var(--text-secondary);">{{ inv.payment_method }}</td>
+          <td>
+            <span class="badge {{ inv.payment_status | badge_class }}">
+              {{ inv.payment_status }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const pieCtx = document.getElementById('paymentPieChart');
+  if (pieCtx) {
+    new Chart(pieCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Paid', 'Unpaid', 'Partial'],
+        datasets: [{
+          data: [
+            {{ summary.Paid | default(0.0) | float }},
+            {{ summary.Unpaid | default(0.0) | float }},
+            {{ summary.Partial | default(0.0) | float }}
+          ],
+          backgroundColor: ['rgba(16,185,129,0.8)', 'rgba(239,68,68,0.8)', 'rgba(245,158,11,0.8)'],
+          borderColor: ['#10b981', '#ef4444', '#f59e0b'],
+          borderWidth: 2,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#94a3b8', font: { family: 'Inter' } } }
+        },
+        cutout: '65%'
+      }
+    });
+  }
+
+  const methodBarCtx = document.getElementById('methodBarChart');
+  if (methodBarCtx) {
+    const methods = {};
+    {% for inv in invoices %}
+      (function(method, amount) {
+        methods[method] = (methods[method] || 0) + amount;
+      })({{ (inv.payment_method or "Cash / UPI") | tojson }}, {{ (inv.final_amount or 0.0) | float }});
+    {% endfor %}
+
+    new Chart(methodBarCtx, {
+      type: 'bar',
+      data: {
+        labels: Object.keys(methods),
+        datasets: [{
+          label: 'Revenue (₹)',
+          data: Object.values(methods),
+          backgroundColor: 'rgba(59,130,246,0.7)',
+          borderColor: '#3b82f6',
+          borderWidth: 2,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+          y: { ticks: { color: '#94a3b8', callback: function(val) { return '₹' + val.toFixed(0); } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,89 @@
+<aside class="sidebar" style="width: 260px; background: var(--bg-surface); border-right: 1px solid var(--border-color); position: fixed; top: 0; bottom: 0; left: 0; z-index: 100; display: flex; flex-direction: column;">
+  <div class="sidebar-brand" style="padding: 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 0.75rem;">
+    <div style="width: 38px; height: 38px; border-radius: 10px; background: var(--accent-gradient); display: flex; align-items: center; justify-content: center; color: white; font-weight: 800; font-size: 1.2rem; box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);">
+      SG
+    </div>
+    <div>
+      <h2 style="font-size: 1.1rem; color: var(--text-primary); line-height: 1.2;">SMART GARAGE</h2>
+      <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">PRO MANAGEMENT</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-menu" style="padding: 1.25rem 0.75rem; flex: 1; overflow-y: auto;">
+    <ul style="list-style: none;">
+      <li style="margin-bottom: 0.35rem;">
+        <a href="{{ url_for('dashboard.index') }}" style="display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; color: var(--text-primary); transition: var(--transition-fast);">
+          <span>📊</span> Dashboard
+        </a>
+      </li>
+
+      <li style="margin-top: 1rem; margin-bottom: 0.5rem; padding-left: 1rem; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Operations</li>
+
+      <li style="margin-bottom: 0.35rem;">
+        <a href="{{ url_for('customers.customer_list') }}" style="display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; color: var(--text-secondary);">
+          <span>👥</span> Customers
+        </a>
+      </li>
+
+      <li style="margin-bottom: 0.35rem;">
+        <a href="{{ url_for('vehicles.vehicle_list') }}" style="display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; color: var(--text-secondary);">
+          <span>🚘</span> Vehicles
+        </a>
+      </li>
+
+      <li style="margin-bottom: 0.35rem;">
+        <a href="{{ url_for('mechanics.mechanic_list') }}" style="display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; color: var(--text-secondary);">
+          <span>👨‍🔧</span> Mechanics Roster
+        </a>
+      </li>
+
+      <li style="margin-bottom: 0.35rem;">
+        <a href="{{ url_for('services.service_list') }}" style="display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; color: var(--text-secondary);">
+          <span>🛠️</span> Service Job Cards
+        </a>
+      </li>
+
+      <li style="margin-bottom: 0.35rem;">
+        <a href="{{ url_for('inventory.inventory_list') }}" style="display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; color: var(--text-secondary);">
+          <span>📦</span> Inventory Parts
+        </a>
+      </li>
+
+      <li style="margin-bottom: 0.35rem;">
+        <a href="{{ url_for('invoices.invoice_list') }}" style="display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; color: var(--text-secondary);">
+          <span>🧾</span> Invoices & Billing
+        </a>
+      </li>
+
+      <li style="margin-top: 1rem; margin-bottom: 0.5rem; padding-left: 1rem; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Analytics & Feedback</li>
+
+      <li style="margin-bottom: 0.35rem;">
+        <a href="{{ url_for('reports.revenue_report') }}" style="display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; color: var(--text-secondary);">
+          <span>📈</span> Revenue Reports
+        </a>
+      </li>
+
+      <li style="margin-bottom: 0.35rem;">
+        <a href="{{ url_for('reports.service_report') }}" style="display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; color: var(--text-secondary);">
+          <span>📋</span> Service Reports
+        </a>
+      </li>
+
+      <li style="margin-bottom: 0.35rem;">
+        <a href="{{ url_for('reports.inventory_report') }}" style="display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; color: var(--text-secondary);">
+          <span>📊</span> Stock Reports
+        </a>
+      </li>
+
+      <li style="margin-bottom: 0.35rem;">
+        <a href="{{ url_for('feedback.feedback_list') }}" style="display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; color: var(--text-secondary);">
+          <span>⭐</span> Customer Feedback
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <div class="sidebar-footer" style="padding: 1rem; border-top: 1px solid var(--border-color); font-size: 0.8rem; color: var(--text-muted); text-align: center;">
+    &copy; 2026 Smart Garage System
+  </div>
+</aside>

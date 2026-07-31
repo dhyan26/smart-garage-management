@@ -1,0 +1,137 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Manage Job Card #JOB-{{ '%04d' % service.id }} | Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><span>🛠️</span> Service Job Card #JOB-{{ '%04d' % service.id }}</h1>
+    <p>{{ service.vehicle.year }} {{ service.vehicle.make }} {{ service.vehicle.model }} ({{ service.vehicle.license_plate }}) &bull; Customer: {{ service.vehicle.customer.name }}</p>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    {% if service.status in ['Ready', 'Completed'] %}
+      <a href="{{ url_for('invoices.generate_invoice') }}?service_id={{ service.id }}" class="btn btn-success">
+        <span>🧾</span> Generate Invoice
+      </a>
+    {% endif %}
+    <a href="{{ url_for('services.service_list') }}" class="btn btn-secondary">&larr; Back to Job List</a>
+  </div>
+</div>
+
+<div class="grid grid-cols-3">
+  <!-- Left Side: Status & Details -->
+  <div class="card">
+    <h3 class="card-title"><span>📋</span> Job Status & Assignment</h3>
+
+    {% if service.qr_code_path %}
+      <div style="text-align: center; margin-bottom: 1.5rem; padding: 1rem; background: rgba(15, 23, 42, 0.5); border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+        <img src="{{ url_for('static', filename=service.qr_code_path) }}" alt="Ticket QR Code" style="width: 140px; height: 140px; border-radius: 8px;">
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">Scan QR to track ticket status</p>
+      </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('services.update_service', service_id=service.id) }}">
+      <input type="hidden" name="action" value="update_status">
+      
+      <div class="form-group">
+        <label for="status">Job Status</label>
+        <select id="status" name="status" class="form-control">
+          <option value="Pending" {% if service.status == 'Pending' %}selected{% endif %}>Pending</option>
+          <option value="In Progress" {% if service.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+          <option value="Ready" {% if service.status == 'Ready' %}selected{% endif %}>Ready for Pickup</option>
+          <option value="Completed" {% if service.status == 'Completed' %}selected{% endif %}>Completed</option>
+          <option value="Cancelled" {% if service.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="labor_hours">Billed Labor Hours</label>
+        <input type="number" step="0.25" id="labor_hours" name="labor_hours" class="form-control" value="{{ service.labor_hours or 0.0 }}">
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%;">Update Job Status</button>
+    </form>
+
+    <hr style="border-color: var(--border-color); margin: 1.5rem 0;">
+
+    <div style="font-size: 0.9rem;">
+      <p style="margin-bottom: 0.4rem;"><strong>Assigned Mechanic:</strong> {{ service.mechanic.name if service.mechanic else 'Unassigned' }}</p>
+      <p style="margin-bottom: 0.4rem;"><strong>Mechanic Rate:</strong> ₹{{ "%.2f"|format(service.mechanic.hourly_rate if service.mechanic else 350.0) }}/hr</p>
+      <p style="margin-bottom: 0.4rem;"><strong>Labor Subtotal:</strong> {{ service.calculate_total_labor_cost() | currency }}</p>
+      <p style="margin-bottom: 0.4rem;"><strong>Parts Subtotal:</strong> {{ service.calculate_total_parts_cost() | currency }}</p>
+      <p style="font-size: 1.1rem; color: var(--accent-primary); margin-top: 0.5rem;">
+        <strong>Total Cost: {{ service.calculate_total_actual_cost() | currency }}</strong>
+      </p>
+    </div>
+  </div>
+
+  <!-- Right Side: Parts Attached & Add Parts Form -->
+  <div class="card" style="grid-column: span 2;">
+    <h3 class="card-title"><span>📦</span> Inventory Spare Parts Used</h3>
+
+    <!-- Add Part Form -->
+    <form method="POST" action="{{ url_for('services.update_service', service_id=service.id) }}" style="display: flex; gap: 1rem; margin-bottom: 1.5rem; background: rgba(15, 23, 42, 0.4); padding: 1rem; border-radius: var(--radius-md); align-items: flex-end;">
+      <input type="hidden" name="action" value="add_part">
+      
+      <div style="flex: 2;">
+        <label for="inventory_id" style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase;">Select Spare Part</label>
+        <select id="inventory_id" name="inventory_id" class="form-control" required>
+          <option value="">-- Choose Part from Stock --</option>
+          {% for item in inventory_items %}
+            <option value="{{ item.id }}" {% if item.quantity <= 0 %}disabled{% endif %}>
+              {{ item.part_name }} ({{ item.part_number }}) - Stock: {{ item.quantity }} | ₹{{ "%.2f"|format(item.unit_price) }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="flex: 1;">
+        <label for="quantity" style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase;">Qty</label>
+        <input type="number" id="quantity" name="quantity" class="form-control" value="1" min="1" required>
+      </div>
+
+      <button type="submit" class="btn btn-success">Add Part</button>
+    </form>
+
+    <!-- Parts Table -->
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Part Name</th>
+            <th>Part Number</th>
+            <th>Qty Used</th>
+            <th>Unit Price</th>
+            <th>Total Cost</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sp in service.service_parts %}
+            <tr>
+              <td><strong>{{ sp.part.part_name }}</strong></td>
+              <td><code>{{ sp.part.part_number }}</code></td>
+              <td>{{ sp.quantity }}</td>
+              <td>₹{{ "%.2f"|format(sp.unit_price) }}</td>
+              <td><strong>₹{{ "%.2f"|format(sp.unit_price * sp.quantity) }}</strong></td>
+              <td>
+                <form method="POST" action="{{ url_for('services.update_service', service_id=service.id) }}" style="display:inline;">
+                  <input type="hidden" name="action" value="remove_part">
+                  <input type="hidden" name="service_part_id" value="{{ sp.id }}">
+                  <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Remove part and restore stock?');">Remove</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                No inventory parts attached to this job card yet.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

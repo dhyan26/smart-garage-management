@@ -1,0 +1,54 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Service History - {{ vehicle.license_plate }} | Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><span>📜</span> Maintenance & Service History</h1>
+    <p>Historical repair records for {{ vehicle.year }} {{ vehicle.make }} {{ vehicle.model }} ({{ vehicle.license_plate }})</p>
+  </div>
+  <a href="{{ url_for('vehicles.vehicle_details', vehicle_id=vehicle.id) }}" class="btn btn-secondary">&larr; Back to Vehicle Specs</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Job Card #</th>
+          <th>Service Type</th>
+          <th>Mechanic</th>
+          <th>Status</th>
+          <th>Start Date</th>
+          <th>Completion Date</th>
+          <th>Cost</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in vehicle.services %}
+          <tr>
+            <td><strong>#JOB-{{ '%04d' % s.id }}</strong></td>
+            <td>{{ s.service_type }}</td>
+            <td>{{ s.mechanic.name if s.mechanic else 'Unassigned' }}</td>
+            <td><span class="badge {{ s.status | badge_class }}">{{ s.status }}</span></td>
+            <td>{{ s.start_date | datetime }}</td>
+            <td>{{ s.completion_date | datetime }}</td>
+            <td>{{ s.calculate_total_actual_cost() | currency }}</td>
+            <td>
+              <a href="{{ url_for('services.update_service', service_id=s.id) }}" class="btn btn-secondary btn-sm">View Ticket</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+              No service logs recorded for this vehicle.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

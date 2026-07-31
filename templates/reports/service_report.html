@@ -1,0 +1,149 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Service Report — Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>📋 Service Report</h1>
+    <p>Breakdown of all service job cards and mechanic workload</p>
+  </div>
+  <a href="{{ url_for('services.service_list') }}" class="btn btn-secondary">🛠 View Services</a>
+</div>
+
+<!-- Status KPI Cards -->
+<div class="grid grid-cols-4" style="margin-bottom:1.5rem;">
+  {% set status_colors = {'Pending': 'badge-warning', 'In Progress': 'badge-info', 'Ready': 'badge-primary', 'Completed': 'badge-success', 'Cancelled': 'badge-danger'} %}
+  {% set status_border = {'Pending': 'var(--amber-orange)', 'In Progress': 'var(--accent-primary)', 'Ready': '#c084fc', 'Completed': 'var(--emerald-green)', 'Cancelled': 'var(--rose-red)'} %}
+  {% for status, count in status_counts.items() %}
+  <div class="card" style="border-left:4px solid {{ status_border.get(status, 'var(--accent-primary)') }}; padding:1rem;">
+    <p style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">{{ status }}</p>
+    <p style="font-size:1.8rem; font-weight:800;">{{ count }}</p>
+    <p style="font-size:0.8rem; color:var(--text-muted);">job cards</p>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Charts Row -->
+<div class="grid grid-cols-2" style="margin-bottom:1.5rem;">
+  <div class="card">
+    <div class="card-title">🍩 Status Distribution</div>
+    <div style="position:relative; height:260px; display:flex; align-items:center; justify-content:center;">
+      <canvas id="statusDonutChart"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">👨‍🔧 Mechanic Workload</div>
+    <div style="position:relative; height:260px;">
+      <canvas id="mechanicBarChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Services Table -->
+<div class="card">
+  <div class="card-title">🛠 All Service Job Cards</div>
+  {% if not services %}
+    <p style="text-align:center; color:var(--text-muted); padding:2rem;">No service records found.</p>
+  {% else %}
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Job #</th>
+          <th>Vehicle</th>
+          <th>Customer</th>
+          <th>Service Type</th>
+          <th>Mechanic</th>
+          <th>Labor Hrs</th>
+          <th>Cost</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in services %}
+        <tr>
+          <td><strong style="color:var(--accent-primary);">#JOB-{{ '%04d' % s.id }}</strong></td>
+          <td>
+            {{ s.vehicle.make }} {{ s.vehicle.model }}
+            <br><small style="color:var(--text-muted);">{{ s.vehicle.license_plate }}</small>
+          </td>
+          <td>{{ s.vehicle.customer.name }}</td>
+          <td>{{ s.service_type }}</td>
+          <td>{{ s.mechanic.name if s.mechanic else '—' }}</td>
+          <td style="text-align:center;">{{ s.labor_hours or 0.0 }}h</td>
+          <td style="font-weight:700;">₹{{ "%.2f"|format(s.calculate_total_actual_cost()) }}</td>
+          <td>
+            <span class="badge {{ s.status | badge_class }}">{{ s.status }}</span>
+          </td>
+          <td style="color:var(--text-secondary);">{{ s.created_at | date }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Status Donut
+  const donutCtx = document.getElementById('statusDonutChart');
+  if (donutCtx) {
+    new Chart(donutCtx, {
+      type: 'doughnut',
+      data: {
+        labels: {{ status_counts.keys()|list|tojson }},
+        datasets: [{
+          data: {{ status_counts.values()|list|tojson }},
+          backgroundColor: [
+            'rgba(245,158,11,0.8)', 'rgba(59,130,246,0.8)',
+            'rgba(139,92,246,0.8)', 'rgba(16,185,129,0.8)', 'rgba(239,68,68,0.8)'
+          ],
+          borderWidth: 2, hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: '62%',
+        plugins: { legend: { labels: { color: '#94a3b8', font: { family:'Inter', size:12 } } } }
+      }
+    });
+  }
+
+  // Mechanic Workload
+  const mechCtx = document.getElementById('mechanicBarChart');
+  if (mechCtx) {
+    const mechCounts = {};
+    {% for s in services %}
+      (function(name) {
+        mechCounts[name] = (mechCounts[name] || 0) + 1;
+      })({{ (s.mechanic.name if s.mechanic else "Unassigned") | tojson }});
+    {% endfor %}
+
+    new Chart(mechCtx, {
+      type: 'bar',
+      data: {
+        labels: Object.keys(mechCounts),
+        datasets: [{
+          label: 'Jobs',
+          data: Object.values(mechCounts),
+          backgroundColor: 'rgba(139,92,246,0.7)',
+          borderColor: '#8b5cf6',
+          borderWidth: 2, borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color:'#94a3b8' }, grid: { color:'rgba(255,255,255,0.05)' } },
+          y: { ticks: { color:'#94a3b8' }, grid: { color:'rgba(255,255,255,0.05)' } }
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

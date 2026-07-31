@@ -1,0 +1,189 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Invoice INV-{{ '%05d' % invoice.id }} — Smart Garage{% endblock %}
+
+{% block extra_head %}
+<style>
+  @media print {
+    .sidebar, .navbar-top, .page-header .btn, .no-print, footer { display: none !important; }
+    .main-content { margin-left: 0 !important; }
+    .page-wrapper { padding: 0 !important; }
+    .invoice-shell { box-shadow: none !important; border: none !important; }
+    body { background: white !important; color: black !important; }
+    .invoice-shell * { color: black !important; }
+    .inv-label { color: #555 !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header no-print">
+  <div>
+    <h1>🧾 Invoice Details</h1>
+    <p>Invoice INV-{{ '%05d' % invoice.id }}</p>
+  </div>
+  <div style="display:flex; gap:0.75rem;">
+    <button onclick="window.print()" class="btn btn-secondary">🖨 Print</button>
+    {% if invoice.pdf_path %}
+    <a href="{{ url_for('invoices.download_pdf', invoice_id=invoice.id) }}" class="btn btn-primary">⬇ Download PDF</a>
+    {% endif %}
+    <a href="{{ url_for('invoices.invoice_list') }}" class="btn btn-secondary">← All Invoices</a>
+  </div>
+</div>
+
+<!-- Payment Status Update (Admin) -->
+{% if invoice.payment_status != 'Paid' %}
+<div class="card no-print" style="border-left:4px solid var(--amber-orange); padding:1.25rem; margin-bottom:1.5rem;">
+  <div style="display:flex; align-items:center; gap:1.5rem; flex-wrap:wrap;">
+    <div>
+      <strong>⚡ Update Payment Status</strong>
+      <p style="font-size:0.85rem; color:var(--text-muted);">Current: <span class="badge badge-{{ invoice.payment_status|lower == 'unpaid' and 'danger' or 'warning' }}">{{ invoice.payment_status }}</span></p>
+    </div>
+    <form method="POST" action="{{ url_for('invoices.update_status_route', invoice_id=invoice.id) }}" style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+      <select name="payment_status" class="form-control" style="width:auto; padding:0.5rem 0.75rem;">
+        <option value="Paid">✅ Paid</option>
+        <option value="Partial">⚠️ Partial</option>
+        <option value="Unpaid">❌ Unpaid</option>
+      </select>
+      <select name="payment_method" class="form-control" style="width:auto; padding:0.5rem 0.75rem;">
+        <option value="Cash">💵 Cash</option>
+        <option value="Card">💳 Card</option>
+        <option value="Bank Transfer">🏦 Bank Transfer</option>
+        <option value="UPI">📱 UPI</option>
+      </select>
+      <button type="submit" class="btn btn-success btn-sm">Mark Paid</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<!-- Invoice Document -->
+<div class="invoice-shell card" style="max-width:900px; padding:3rem;">
+  <!-- Header -->
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:2.5rem; border-bottom:2px solid var(--border-color); padding-bottom:2rem;">
+    <div>
+      <div style="width:48px; height:48px; border-radius:12px; background:var(--accent-gradient); display:flex; align-items:center; justify-content:center; color:white; font-weight:800; font-size:1.4rem; margin-bottom:0.75rem;">
+        SG
+      </div>
+      <h2 style="font-size:1.6rem; margin-bottom:0.2rem;">Smart Garage</h2>
+      <p style="color:var(--text-muted); font-size:0.88rem;">Pro Management System</p>
+      <p style="color:var(--text-muted); font-size:0.88rem;">info@smartgarage.com | +1-555-0100</p>
+    </div>
+    <div style="text-align:right;">
+      <h1 style="font-size:2rem; letter-spacing:-0.03em; color:var(--accent-primary);">INVOICE</h1>
+      <p style="font-size:1.1rem; font-weight:700; color:var(--text-primary);">INV-{{ '%05d' % invoice.id }}</p>
+      <p style="font-size:0.88rem; color:var(--text-muted);">Date: {{ invoice.invoice_date | date }}</p>
+      <div style="margin-top:0.75rem;">
+        <span class="badge badge-{{ invoice.payment_status|lower == 'paid' and 'success' or invoice.payment_status|lower == 'partial' and 'warning' or 'danger' }}"
+          style="font-size:0.85rem; padding:0.4rem 1rem;">
+          {{ invoice.payment_status | upper }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bill To / Service Info -->
+  <div class="grid grid-cols-2" style="gap:2rem; margin-bottom:2.5rem;">
+    <div>
+      <p class="inv-label" style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.6rem;">Bill To</p>
+      {% if invoice.service and invoice.service.vehicle and invoice.service.vehicle.customer %}
+      {% set customer = invoice.service.vehicle.customer %}
+      <strong style="font-size:1.1rem;">{{ customer.name }}</strong>
+      <p style="color:var(--text-secondary); font-size:0.9rem; margin-top:0.25rem;">{{ customer.phone }}</p>
+      <p style="color:var(--text-secondary); font-size:0.9rem;">{{ customer.email }}</p>
+      <p style="color:var(--text-secondary); font-size:0.9rem;">{{ customer.address or '' }}</p>
+      {% endif %}
+    </div>
+    <div>
+      <p class="inv-label" style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.6rem;">Vehicle & Service</p>
+      {% if invoice.service and invoice.service.vehicle %}
+      {% set vehicle = invoice.service.vehicle %}
+      <strong style="font-size:1.1rem;">{{ vehicle.year }} {{ vehicle.make }} {{ vehicle.model }}</strong>
+      <p style="color:var(--text-secondary); font-size:0.9rem; margin-top:0.25rem;">Plate: <strong>{{ vehicle.license_plate }}</strong></p>
+      <p style="color:var(--text-secondary); font-size:0.9rem;">Job #{{ invoice.service.id }}: {{ invoice.service.service_type }}</p>
+      <p style="color:var(--text-secondary); font-size:0.9rem;">Mechanic: {{ invoice.service.mechanic.name if invoice.service.mechanic else '—' }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Line Items: Parts -->
+  {% if invoice.service and invoice.service.service_parts %}
+  <div style="margin-bottom:1.5rem;">
+    <p class="inv-label" style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.75rem;">Parts & Materials</p>
+    <table style="width:100%; border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border-color);">
+          <th style="text-align:left; padding:0.6rem; font-size:0.8rem; color:var(--text-muted);">Part Name</th>
+          <th style="text-align:center; padding:0.6rem; font-size:0.8rem; color:var(--text-muted);">Qty</th>
+          <th style="text-align:right; padding:0.6rem; font-size:0.8rem; color:var(--text-muted);">Unit Price</th>
+          <th style="text-align:right; padding:0.6rem; font-size:0.8rem; color:var(--text-muted);">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sp in invoice.service.service_parts %}
+        <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+          <td style="padding:0.75rem 0.6rem;">
+            <span>{{ sp.part.part_name }}</span>
+            <br><small style="color:var(--text-muted);">{{ sp.part.part_number }}</small>
+          </td>
+          <td style="text-align:center; padding:0.75rem 0.6rem;">{{ sp.quantity }}</td>
+          <td style="text-align:right; padding:0.75rem 0.6rem;">₹{{ "%.2f"|format(sp.unit_price|float) }}</td>
+          <td style="text-align:right; padding:0.75rem 0.6rem; font-weight:600;">
+            ₹{{ "%.2f"|format(sp.unit_price|float * sp.quantity) }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- Labor -->
+  {% if invoice.service %}
+  <div style="margin-bottom:2rem;">
+    <p class="inv-label" style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.75rem;">Labor</p>
+    <table style="width:100%; border-collapse:collapse;">
+      <tbody>
+        <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+          <td style="padding:0.75rem 0.6rem;">
+            Labor — {{ invoice.service.service_type }}
+            <br><small style="color:var(--text-muted);">{{ invoice.service.labor_hours }} hrs × ₹{{ "%.2f"|format((invoice.service.mechanic.hourly_rate if invoice.service.mechanic else 350.0)|float) }}/hr</small>
+          </td>
+          <td style="text-align:right; padding:0.75rem 0.6rem; font-weight:600;">
+            ₹{{ "%.2f"|format(invoice.service.calculate_total_labor_cost()) }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- Totals -->
+  <div style="border-top:2px solid var(--border-color); padding-top:1.25rem; max-width:350px; margin-left:auto;">
+    <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.95rem;">
+      <span style="color:var(--text-secondary);">Subtotal</span>
+      <span>₹{{ "%.2f"|format(invoice.total_amount|float) }}</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.95rem;">
+      <span style="color:var(--text-secondary);">GST Tax</span>
+      <span style="color:var(--amber-orange);">+₹{{ "%.2f"|format(invoice.tax_amount|float) }}</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.95rem;">
+      <span style="color:var(--text-secondary);">Discount</span>
+      <span style="color:var(--emerald-green);">−₹{{ "%.2f"|format(invoice.discount_amount|float) }}</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; padding-top:0.75rem; border-top:1px solid var(--border-color); font-size:1.2rem; font-weight:800;">
+      <span>Total Due</span>
+      <span style="color:var(--accent-primary);">₹{{ "%.2f"|format(invoice.final_amount|float) }}</span>
+    </div>
+    <div style="margin-top:0.75rem; font-size:0.88rem; color:var(--text-muted);">
+      Payment Method: <strong>{{ invoice.payment_method }}</strong>
+    </div>
+  </div>
+
+  <!-- Footer note -->
+  <div style="margin-top:3rem; text-align:center; padding-top:1.5rem; border-top:1px solid var(--border-color);">
+    <p style="color:var(--text-muted); font-size:0.85rem;">Thank you for choosing Smart Garage! We appreciate your business.</p>
+    <p style="color:var(--text-muted); font-size:0.8rem; margin-top:0.4rem;">Questions? Contact us at info@smartgarage.com</p>
+  </div>
+</div>
+{% endblock %}

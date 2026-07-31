@@ -1,0 +1,198 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Inventory Report — Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>📊 Inventory Report</h1>
+    <p>Stock levels, categories, and total parts valuation</p>
+  </div>
+  <div style="display:flex;gap:0.75rem;">
+    <a href="{{ url_for('inventory.low_stock') }}" class="btn btn-warning">⚠️ Low Stock</a>
+    <a href="{{ url_for('inventory.inventory_list') }}" class="btn btn-secondary">📦 All Parts</a>
+  </div>
+</div>
+
+<!-- Summary KPIs -->
+<div class="grid grid-cols-3" style="margin-bottom:1.5rem;">
+  <div class="card" style="border-left:4px solid var(--accent-primary); padding:1.25rem;">
+    <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Total SKUs</p>
+    <p style="font-size:2rem; font-weight:800; color:var(--accent-primary);">{{ inventory_items|length }}</p>
+    <p style="font-size:0.82rem; color:var(--text-muted);">unique parts</p>
+  </div>
+  <div class="card" style="border-left:4px solid var(--emerald-green); padding:1.25rem;">
+    <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Total Inventory Value</p>
+    <p style="font-size:2rem; font-weight:800; color:var(--emerald-green);">₹{{ "%.2f"|format(total_value | default(0.0) | float) }}</p>
+    <p style="font-size:0.82rem; color:var(--text-muted);">across all parts</p>
+  </div>
+  <div class="card" style="border-left:4px solid var(--rose-red); padding:1.25rem;">
+    <p style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Low Stock Items</p>
+    <p style="font-size:2rem; font-weight:800; color:var(--rose-red);">{{ low_stock|length }}</p>
+    <p style="font-size:0.82rem; color:var(--text-muted);">need restocking</p>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="grid grid-cols-2" style="margin-bottom:1.5rem;">
+  <div class="card">
+    <div class="card-title">🗂 Parts by Category</div>
+    <div style="position:relative; height:260px; display:flex; align-items:center; justify-content:center;">
+      <canvas id="categoryPieChart"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">💵 Value by Category</div>
+    <div style="position:relative; height:260px;">
+      <canvas id="valueBarChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Low Stock Alert Table -->
+{% if low_stock %}
+<div class="card" style="border:1px solid rgba(239,68,68,0.3); margin-bottom:1.5rem;">
+  <div class="card-title" style="color:var(--rose-red);">⚠️ Low Stock Alert ({{ low_stock|length }} Items)</div>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Part Name</th>
+          <th>Part No.</th>
+          <th>Category</th>
+          <th>Current Qty</th>
+          <th>Min Level</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in low_stock %}
+        <tr>
+          <td><strong>{{ item.part_name }}</strong></td>
+          <td><code style="color:var(--text-secondary); font-size:0.82rem;">{{ item.part_number }}</code></td>
+          <td>{{ item.category }}</td>
+          <td>
+            {% if item.quantity == 0 %}
+              <span class="badge badge-danger">OUT</span>
+            {% else %}
+              <span style="color:var(--rose-red); font-weight:700;">{{ item.quantity }}</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--amber-orange);">{{ item.min_stock_level }}</td>
+          <td>
+            <a href="{{ url_for('inventory.stock_update', part_id=item.id) }}" class="btn btn-warning btn-sm">📦 Restock</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Full Inventory Table -->
+<div class="card">
+  <div class="card-title">📦 Complete Inventory</div>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Part Name</th>
+          <th>Part No.</th>
+          <th>Category</th>
+          <th>In Stock</th>
+          <th>Min Level</th>
+          <th>Unit Price</th>
+          <th>Total Value</th>
+          <th>Supplier</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in inventory_items %}
+        <tr>
+          <td><strong>{{ item.part_name }}</strong></td>
+          <td><code style="color:var(--text-secondary); font-size:0.8rem;">{{ item.part_number }}</code></td>
+          <td>{{ item.category }}</td>
+          <td style="font-weight:600;">{{ item.quantity }}</td>
+          <td style="color:var(--text-muted);">{{ item.min_stock_level }}</td>
+          <td>₹{{ "%.2f"|format(item.unit_price|float) }}</td>
+          <td style="font-weight:600; color:var(--accent-primary);">
+            ₹{{ "%.2f"|format(item.unit_price|float * item.quantity) }}
+          </td>
+          <td style="color:var(--text-secondary);">{{ item.supplier or '—' }}</td>
+          <td>
+            {% if item.is_low_stock %}
+              <span class="badge badge-danger">Low</span>
+            {% else %}
+              <span class="badge badge-success">OK</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const catData = {};
+  const catValue = {};
+  {% for item in inventory_items %}
+    (function(cat, val) {
+      catData[cat] = (catData[cat] || 0) + 1;
+      catValue[cat] = (catValue[cat] || 0) + val;
+    })({{ (item.category or "General") | tojson }}, {{ (item.unit_price|float * item.quantity) | float }});
+  {% endfor %}
+
+  const pieCtx = document.getElementById('categoryPieChart');
+  if (pieCtx) {
+    new Chart(pieCtx, {
+      type: 'pie',
+      data: {
+        labels: Object.keys(catData),
+        datasets: [{
+          data: Object.values(catData),
+          backgroundColor: [
+            'rgba(59,130,246,0.8)', 'rgba(16,185,129,0.8)', 'rgba(245,158,11,0.8)',
+            'rgba(139,92,246,0.8)', 'rgba(239,68,68,0.8)', 'rgba(20,184,166,0.8)'
+          ],
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#94a3b8', font: { family: 'Inter' } } } }
+      }
+    });
+  }
+
+  const barCtx = document.getElementById('valueBarChart');
+  if (barCtx) {
+    new Chart(barCtx, {
+      type: 'bar',
+      data: {
+        labels: Object.keys(catValue),
+        datasets: [{
+          label: 'Value (₹)',
+          data: Object.values(catValue),
+          backgroundColor: 'rgba(16,185,129,0.7)',
+          borderColor: '#10b981',
+          borderWidth: 2, borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color:'#94a3b8' }, grid: { color:'rgba(255,255,255,0.05)' } },
+          y: { ticks: { color:'#94a3b8', callback: function(val) { return '₹' + val.toFixed(0); } }, grid: { color:'rgba(255,255,255,0.05)' } }
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

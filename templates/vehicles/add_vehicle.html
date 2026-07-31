@@ -1,0 +1,70 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Register Vehicle | Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><span>🚘</span> Register New Vehicle</h1>
+    <p>Add vehicle specifications and link to a customer profile</p>
+  </div>
+  <a href="{{ url_for('vehicles.vehicle_list') }}" class="btn btn-secondary">&larr; Back to Registry</a>
+</div>
+
+<div class="card" style="max-width: 650px; margin: 0 auto;">
+  <form method="POST" action="{{ url_for('vehicles.add_vehicle') }}">
+    <div class="form-group">
+      <label for="customer_id">Select Customer Owner *</label>
+      <select id="customer_id" name="customer_id" class="form-control" required>
+        <option value="">-- Choose Owner --</option>
+        {% for c in customers %}
+          <option value="{{ c.id }}" {% if request.args.get('customer_id')|int == c.id %}selected{% endif %}>
+            {{ c.name }} ({{ c.phone }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="grid grid-cols-2">
+      <div class="form-group">
+        <label for="make">Make / Manufacturer *</label>
+        <input type="text" id="make" name="make" class="form-control" placeholder="e.g. Toyota, BMW, Ford" required>
+      </div>
+
+      <div class="form-group">
+        <label for="model">Model Name *</label>
+        <input type="text" id="model" name="model" class="form-control" placeholder="e.g. Camry, M3, Mustang" required>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2">
+      <div class="form-group">
+        <label for="year">Year of Manufacture *</label>
+        <input type="number" id="year" name="year" class="form-control" placeholder="2022" min="1950" max="2027" required>
+      </div>
+
+      <div class="form-group">
+        <label for="license_plate">License Plate Number *</label>
+        <input type="text" id="license_plate" name="license_plate" class="form-control" placeholder="e.g. 7XYZ89" required>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2">
+      <div class="form-group">
+        <label for="vin">Vehicle Identification Number (VIN)</label>
+        <input type="text" id="vin" name="vin" class="form-control" placeholder="17-character VIN">
+      </div>
+
+      <div class="form-group">
+        <label for="mileage">Current Odometer Reading (miles)</label>
+        <input type="number" id="mileage" name="mileage" class="form-control" placeholder="45000" value="0">
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+      <button type="submit" class="btn btn-primary" style="flex: 1;">Save Vehicle Registration</button>
+      <a href="{{ url_for('vehicles.vehicle_list') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}500 - Server Error | Smart Garage{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 4rem 1rem;">
+  <h1 style="font-size: 5rem; color: var(--rose-red);">500</h1>
+  <h2>Internal Server Error</h2>
+  <p style="color: var(--text-secondary); max-width: 450px; margin: 1rem auto;">
+    Something broke in our engine compartment! Our mechanics are looking into it.
+  </p>
+  <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary" style="margin-top: 1rem;">Return Home</a>
+</div>
+{% endblock %}

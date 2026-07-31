@@ -1,0 +1,48 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Sign In | Smart Garage Management{% endblock %}
+
+{% block content %}
+<div style="max-width: 420px; margin: 3rem auto;">
+  <div class="card" style="padding: 2.5rem; text-align: center;">
+    <div style="width: 50px; height: 50px; border-radius: 12px; background: var(--accent-gradient); display: flex; align-items: center; justify-content: center; color: white; font-weight: 800; font-size: 1.5rem; margin: 0 auto 1.5rem auto; box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);">
+      SG
+    </div>
+    <h2 style="font-size: 1.6rem; margin-bottom: 0.5rem;">Welcome Back</h2>
+    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 2rem;">Sign in to access your garage control center</p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" style="text-align: left;">
+      <div class="form-group">
+        <label for="username">Username or Email</label>
+        <input type="text" id="username" name="username" class="form-control" placeholder="admin or staff@garage.com" required autofocus>
+      </div>
+
+      <div class="form-group">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+          <label for="password" style="margin-bottom: 0;">Password</label>
+          <a href="{{ url_for('auth.forgot_password') }}" style="font-size: 0.8rem;">Forgot password?</a>
+        </div>
+        <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+      </div>
+
+      <div class="form-group" style="display: flex; align-items: center; gap: 0.5rem;">
+        <input type="checkbox" id="remember" name="remember" style="width: auto;">
+        <label for="remember" style="margin-bottom: 0; text-transform: none; font-weight: 400; font-size: 0.85rem;">Keep me logged in</label>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.85rem;">
+        Sign In
+      </button>
+    </form>
+
+    <div style="margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-secondary);">
+      Don't have an account? <a href="{{ url_for('auth.register') }}" style="font-weight: 600;">Register Staff Account</a>
+    </div>
+
+    <div style="margin-top: 2rem; padding: 1rem; background: rgba(15, 23, 42, 0.7); border-radius: var(--radius-md); font-size: 0.8rem; color: var(--text-muted); border: 1px dashed var(--border-color);">
+      <strong>Demo Credentials:</strong><br/>
+      Username: <code>admin</code> | Password: <code>admin123</code>
+    </div>
+  </div>
+</div>
+{% endblock %}

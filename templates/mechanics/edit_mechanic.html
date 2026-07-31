@@ -1,0 +1,52 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Edit Mechanic — {{ mechanic.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>✏️ Edit Mechanic Profile</h1>
+    <p>Update skills, status, and rates for {{ mechanic.name }}</p>
+  </div>
+  <a href="{{ url_for('mechanics.mechanic_details', mechanic_id=mechanic.id) }}" class="btn btn-secondary">&larr; Back to Profile</a>
+</div>
+
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+  <form method="POST" action="{{ url_for('mechanics.edit_mechanic', mechanic_id=mechanic.id) }}">
+    <div class="form-group">
+      <label for="name">Full Name <span style="color:var(--rose-red);">*</span></label>
+      <input type="text" id="name" name="name" class="form-control" value="{{ mechanic.name }}" required>
+    </div>
+
+    <div class="form-group">
+      <label for="phone">Phone Number <span style="color:var(--rose-red);">*</span></label>
+      <input type="text" id="phone" name="phone" class="form-control" value="{{ mechanic.phone }}" required>
+    </div>
+
+    <div class="form-group">
+      <label for="specialization">Skill Specialization</label>
+      <input type="text" id="specialization" name="specialization" class="form-control" value="{{ mechanic.specialization }}">
+    </div>
+
+    <div class="grid grid-cols-2">
+      <div class="form-group">
+        <label for="status">Availability Status</label>
+        <select id="status" name="status" class="form-control">
+          <option value="Available" {% if mechanic.status == 'Available' %}selected{% endif %}>Available</option>
+          <option value="Busy" {% if mechanic.status == 'Busy' %}selected{% endif %}>Busy</option>
+          <option value="On Leave" {% if mechanic.status == 'On Leave' %}selected{% endif %}>On Leave</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="hourly_rate">Hourly Billing Rate (₹)</label>
+        <input type="number" id="hourly_rate" name="hourly_rate" class="form-control" step="0.01" value="{{ mechanic.hourly_rate }}">
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+      <a href="{{ url_for('mechanics.mechanic_details', mechanic_id=mechanic.id) }}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">💾 Save Profile</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

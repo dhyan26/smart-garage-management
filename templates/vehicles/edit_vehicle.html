@@ -1,0 +1,57 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Edit Vehicle — {{ vehicle.make }} {{ vehicle.model }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>✏️ Edit Vehicle Profile</h1>
+    <p>Update specifications for {{ vehicle.make }} {{ vehicle.model }} ({{ vehicle.license_plate }})</p>
+  </div>
+  <a href="{{ url_for('vehicles.vehicle_details', vehicle_id=vehicle.id) }}" class="btn btn-secondary">&larr; Back to Details</a>
+</div>
+
+<div class="card" style="max-width: 650px; margin: 0 auto;">
+  <form method="POST" action="{{ url_for('vehicles.edit_vehicle', vehicle_id=vehicle.id) }}">
+    <div class="grid grid-cols-2">
+      <div class="form-group">
+        <label for="make">Make / Manufacturer <span style="color:var(--rose-red);">*</span></label>
+        <input type="text" id="make" name="make" class="form-control" value="{{ vehicle.make }}" required>
+      </div>
+
+      <div class="form-group">
+        <label for="model">Model Name <span style="color:var(--rose-red);">*</span></label>
+        <input type="text" id="model" name="model" class="form-control" value="{{ vehicle.model }}" required>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2">
+      <div class="form-group">
+        <label for="year">Model Year <span style="color:var(--rose-red);">*</span></label>
+        <input type="number" id="year" name="year" class="form-control" value="{{ vehicle.year }}" min="1950" max="2030" required>
+      </div>
+
+      <div class="form-group">
+        <label for="license_plate">License Plate <span style="color:var(--rose-red);">*</span></label>
+        <input type="text" id="license_plate" name="license_plate" class="form-control" value="{{ vehicle.license_plate }}" required>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2">
+      <div class="form-group">
+        <label for="vin">Vehicle Identification Number (VIN)</label>
+        <input type="text" id="vin" name="vin" class="form-control" value="{{ vehicle.vin or '' }}">
+      </div>
+
+      <div class="form-group">
+        <label for="mileage">Current Odometer (Miles)</label>
+        <input type="number" id="mileage" name="mileage" class="form-control" value="{{ vehicle.mileage }}">
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+      <a href="{{ url_for('vehicles.vehicle_details', vehicle_id=vehicle.id) }}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">💾 Save Vehicle Specs</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

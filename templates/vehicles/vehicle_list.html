@@ -1,0 +1,65 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}Vehicle Fleet Registry | Smart Garage{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><span>🚘</span> Vehicle Fleet Registry</h1>
+    <p>Monitor registered vehicles, mileage, VIN, and ownership details</p>
+  </div>
+  <a href="{{ url_for('vehicles.add_vehicle') }}" class="btn btn-primary">
+    <span>➕</span> Register New Vehicle
+  </a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>License Plate</th>
+          <th>Vehicle Make & Model</th>
+          <th>Year</th>
+          <th>Owner / Customer</th>
+          <th>VIN</th>
+          <th>Current Mileage</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for vehicle in vehicles %}
+          <tr>
+            <td>
+              <span class="badge badge-info" style="font-size: 0.9rem;">{{ vehicle.license_plate }}</span>
+            </td>
+            <td>
+              <strong>{{ vehicle.make }} {{ vehicle.model }}</strong>
+            </td>
+            <td>{{ vehicle.year }}</td>
+            <td>
+              <a href="{{ url_for('customers.customer_details', customer_id=vehicle.customer.id) }}" style="font-weight: 600;">
+                {{ vehicle.customer.name }}
+              </a>
+            </td>
+            <td><code>{{ vehicle.vin or 'N/A' }}</code></td>
+            <td>{{ vehicle.mileage }} mi</td>
+            <td>
+              <div style="display: flex; gap: 0.5rem;">
+                <a href="{{ url_for('vehicles.vehicle_details', vehicle_id=vehicle.id) }}" class="btn btn-secondary btn-sm">Details</a>
+                <a href="{{ url_for('vehicles.service_history', vehicle_id=vehicle.id) }}" class="btn btn-secondary btn-sm">History</a>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+              No vehicles in the registry.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
